@@ -12,9 +12,9 @@ CHANNEL_URL = "https://t.me/s/chernigivoblenergo"
 OUT_FILE = Path("schedule.json")
 STATE_FILE = Path(".last_post_id.txt")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip()
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
 
-KYIV_TZ = timezone(timedelta(hours=2))  # EET (влітку можна змінити на hours=3 або ZoneInfo("Europe/Kyiv"))
+KYIV_TZ = timezone(timedelta(hours=2))
 try:
     from zoneinfo import ZoneInfo
     KYIV_TZ = ZoneInfo("Europe/Kyiv")
@@ -161,7 +161,7 @@ def parse_with_gemini(post_text: str, image_urls: list[str], target_date_hint: s
     }
 
     try:
-        resp = requests.post(url, headers=headers, json=payload, timeout=45)
+        resp = requests.post(url, headers=headers, json=payload, timeout=120)
         resp.raise_for_status()
         data = resp.json()
         raw_text = (
@@ -192,7 +192,6 @@ def main():
         except Exception:
             last_seen_id = 0
 
-    # Формуємо до 8 останніх текстових повідомлень для блоку «Зміни з каналу»
     messages = []
     for p in posts:
         if not p["text"]:
@@ -214,11 +213,9 @@ def main():
     existing["messages"] = messages
     existing["updated"] = now_str()
 
-    # Обробляємо нові пости (від старішого до новішого), які мають фото або ключові слова графіка
     new_posts = [p for p in reversed(posts) if p["id"] > last_seen_id]
     hint = datetime.now(KYIV_TZ).strftime("%Y-%m-%d %H:%M")
 
-    # Якщо перший запуск (немає State), перевіряємо 3 найновіші пости з картинками
     if last_seen_id == 0:
         with_photos = [p for p in posts if p["photos"]][:3]
         new_posts = list(reversed(with_photos))
