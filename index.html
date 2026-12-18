@@ -1839,6 +1839,7 @@
     if (!applied && (data.today || data.tomorrow)) {
       ["today", "tomorrow"].forEach(dayName => {
         if (!data[dayName] || typeof data[dayName] !== "object") return;
+        state.schedules[dayName] = {};
         for (const [qKey, val] of Object.entries(data[dayName])) {
           if (!QUEUES.includes(qKey)) continue;
           const txt = Array.isArray(val) ? val.join(", ") : String(val || "");
