@@ -1,17 +1,18 @@
 <!DOCTYPE html>
-<html lang="uk">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
+<html lang="uk" style="color-scheme: dark;">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#070c18">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Світло • Прилуки</title>
 <style>
   :root {
-    --bg: #070c18;
+    --bg: #070c18 !important;
     --card: rgba(19, 28, 49, 0.78);
     --card-border: rgba(148, 163, 184, 0.14);
     --text: #f8fafc;
@@ -36,18 +37,18 @@
     padding: 0;
     -webkit-tap-highlight-color: transparent;
   }
-<script>
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js");
+
+  html, body {
+    background-color: #070c18 !important;
+    color: #f8fafc !important;
   }
-</script>
+
   body {
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
     background:
       radial-gradient(circle at 12% -5%, rgba(56, 189, 248, 0.14), transparent 42%),
       radial-gradient(circle at 90% 10%, rgba(16, 185, 129, 0.1), transparent 38%),
-      var(--bg);
-    color: var(--text);
+      #070c18 !important;
     min-height: 100vh;
     padding: 14px 12px 30px;
     line-height: 1.4;
@@ -61,7 +62,6 @@
     gap: 12px;
   }
 
-  /* Drag-and-drop overlay */
   .drop-overlay {
     position: fixed;
     inset: 0;
@@ -83,7 +83,6 @@
   .drop-overlay.show { display: flex; }
   .drop-overlay span { font-size: 0.82rem; color: var(--muted); font-weight: 500; }
 
-  /* Header */
   .header {
     display: flex;
     align-items: center;
@@ -161,7 +160,6 @@
     to { transform: rotate(360deg); }
   }
 
-  /* Day Tabs */
   .tabs {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -192,7 +190,6 @@
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(56, 189, 248, 0.35);
   }
 
-  /* Notice */
   .notice {
     font-size: 0.78rem;
     color: #bae6fd;
@@ -215,7 +212,6 @@
     to { opacity: 1; transform: translateY(0); }
   }
 
-  /* Queue Card */
   .card {
     background: var(--card);
     backdrop-filter: blur(16px);
@@ -348,7 +344,6 @@
   .progress-fill.off { background: linear-gradient(90deg, #dc2626, #f87171); }
   .progress-fill.maybe { background: linear-gradient(90deg, #d97706, #fbbf24); }
 
-  /* 24h Interactive Timeline (Line) */
   .timeline-wrap {
     display: flex;
     flex-direction: column;
@@ -408,7 +403,6 @@
     padding: 0 2px;
   }
 
-  /* 24h Circular Clock Dial */
   .dial-wrap {
     display: flex;
     flex-direction: column;
@@ -493,7 +487,6 @@
   .sum-off { color: #fca5a5; font-weight: 600; }
   .sum-on { color: #6ee7b7; font-weight: 600; }
 
-  /* Intervals chips */
   .intervals-row {
     display: flex;
     flex-wrap: wrap;
@@ -568,7 +561,6 @@
     color: #fff;
   }
 
-  /* Inline Editor */
   .editor {
     display: none;
     border-top: 1px solid var(--card-border);
@@ -630,7 +622,6 @@
     justify-content: flex-end;
   }
 
-  /* File Import Dropzone inside Settings */
   .file-drop {
     border: 1.5px dashed rgba(56, 189, 248, 0.38);
     background: rgba(56, 189, 248, 0.06);
@@ -650,7 +641,6 @@
 
   .file-drop-text b { color: var(--text); }
 
-  /* Collapsible Channel Messages Card */
   .news-card {
     background: var(--card);
     backdrop-filter: blur(16px);
@@ -846,7 +836,6 @@
   }
   .news-del-btn:hover { color: #fca5a5; }
 
-  /* Settings Panel */
   .settings-panel {
     display: none;
     background: var(--card);
@@ -890,7 +879,6 @@
     color: var(--muted);
   }
 
-  /* Toggle Switch */
   .switch {
     position: relative;
     display: inline-block;
@@ -934,7 +922,6 @@
     transform: translateX(20px);
   }
 
-  /* Segmented Control */
   .seg-ctrl {
     display: inline-flex;
     background: rgba(15, 23, 42, 0.9);
@@ -987,7 +974,6 @@
 </div>
 
 <div class="app">
-  <!-- Header -->
   <div class="header">
     <div class="title-wrap">
       <h1><span class="bolt">⚡</span> Світло • Прилуки</h1>
@@ -999,7 +985,6 @@
     </div>
   </div>
 
-  <!-- Settings Panel -->
   <div class="settings-panel" id="settingsPanel">
     <div style="font-size:0.9rem;font-weight:700;">Налаштування віджета</div>
 
@@ -1044,19 +1029,15 @@
     </div>
   </div>
 
-  <!-- Status Notice -->
   <div class="notice" id="noticeBox"></div>
 
-  <!-- Tabs -->
   <div class="tabs">
     <button class="tab-btn active" data-day="today">Сьогодні</button>
     <button class="tab-btn" data-day="tomorrow">Завтра</button>
   </div>
 
-  <!-- Cards -->
   <div id="cardsContainer" style="display:flex;flex-direction:column;gap:12px;"></div>
 
-  <!-- Collapsible Channel Updates -->
   <div class="news-card" id="newsCard">
     <div class="news-header" id="newsToggleHeader">
       <div class="news-title">
@@ -1096,7 +1077,6 @@
 
 <script>
 (() => {
-  // 👇 Встав сюди своє посилання на raw schedule.json один раз перед тим, як перекидати файл іншим:
   const DEFAULT_JSON_URL = "https://raw.githubusercontent.com/polomarchuk93/svitlo-pryluky/main/schedule.json";
 
   const QUEUES = ["1.1","1.2","2.1","2.2","3.1","3.2","4.1","4.2","5.1","5.2","6.1","6.2"];
@@ -1111,7 +1091,7 @@
     return {
       selectedQueues: ["1.1", "2.1"],
       showSecondQueue: true,
-      viewMode: "line", // "line" | "circle"
+      viewMode: "line",
       jsonUrl: DEFAULT_JSON_URL,
       lastUpdated: null,
       newsOpen: false,
@@ -1369,7 +1349,6 @@
     if (!val) return "";
     const raw = String(val).trim();
     if (!raw) return "";
-    // If ISO-like date string, format nicely to local DD.MM HH:MM
     if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(raw)) {
       const d = new Date(raw.replace(" ", "T"));
       if (!isNaN(d.getTime())) {
@@ -1916,7 +1895,6 @@
     }
   }
 
-  // Drag & Drop anywhere on window
   const dropOverlay = document.getElementById("dropOverlay");
   let dragDepth = 0;
 
@@ -1944,7 +1922,6 @@
     if (file) importJsonFile(file);
   });
 
-  // Events
   document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -2040,7 +2017,6 @@
     renderNews();
   });
 
-  // Init
   syncSettingsUI();
   updateClock();
   updateFooter();
@@ -2052,6 +2028,10 @@
     updateFooter();
     renderCards();
   }, 60000);
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
 })();
 </script>
 </body>
