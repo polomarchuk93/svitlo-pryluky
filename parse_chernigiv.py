@@ -47,6 +47,61 @@ def normalize_range(raw: str) -> str | None:
     return f"{start}-{end}"
 
 
+def to_minutes(hhmm: str) -> int:
+    h, m = map(int, hhmm.split(":"))
+    return h * 60 + m
+
+
+def from_minutes(total: int) -> str:
+    if total >= 1440:
+        return "24:00"
+    return f"{total // 60:02d}:{total % 60:02d}"
+
+
+def parse_intervals(ranges: list[str]) -> list[tuple[int, int]]:
+    result = []
+    for r in ranges:
+        norm = normalize_range(r)
+        if not norm:
+            continue
+        start_s, end_s = norm.split("-")
+        s, e = to_minutes(start_s), to_minutes(end_s)
+        if 0 <= s < e <= 1440:
+            result.append((s, e))
+    return result
+
+
+def merge_intervals(ranges: list[str]) -> list[str]:
+    intervals = sorted(parse_intervals(ranges))
+    if not intervals:
+        return []
+    merged = [intervals[0]]
+    for s, e in intervals[1:]:
+        ps, pe = merged[-1]
+        if s <= pe:
+            merged[-1] = (ps, max(pe, e))
+        else:
+            merged.append((s, e))
+    return [f"{from_minutes(s)}-{from_minutes(e)}" for s, e in merged]
+
+
+def subtract_intervals(base_ranges: list[str], remove_ranges: list[str]) -> list[str]:
+    current = sorted(parse_intervals(base_ranges))
+    to_remove = sorted(parse_intervals(remove_ranges))
+    for rs, re_ in to_remove:
+        updated = []
+        for s, e in current:
+            if re_ <= s or rs >= e:
+                updated.append((s, e))
+            else:
+                if s < rs:
+                    updated.append((s, rs))
+                if e > re_:
+                    updated.append((re_, e))
+        current = updated
+    return [f"{from_minutes(s)}-{from_minutes(e)}" for s, e in current]
+
+
 def load_existing() -> dict:
     if OUT_FILE.exists():
         try:
@@ -124,25 +179,31 @@ def parse_with_gemini(post_text: str, image_urls: list[str], target_date_hint: s
     prompt = f"""Проаналізуй це повідомлення та зображення з Telegram-каналу АТ «Чернігівобленерго».
 Поточна дата/час (Київ): {target_date_hint}.
 
-Якщо це графік погодинних відключень (ГПВ) або оновлення/зміни до нього, витягни інтервали відсутності світла для всіх черг (1.1, 1.2, 2.1, 2.2, 3.1, 3.2, 4.1, 4.2, 5.1, 5.2, 6.1, 6.2).
+Якщо це графік погодинних відключень (ГПВ) або точкові зміни/оновлення до нього, витягни інтервали відсутності світла для черг (1.1, 1.2, 2.1, 2.2, 3.1, 3.2, 4.1, 4.2, 5.1, 5.2, 6.1, 6.2).
 Особливо уважно перевір черги 1.1 та 2.1.
 
 Поверни ЛИШЕ валідний JSON без markdown-обгорток у форматі:
 {{
   "is_schedule": true або false,
   "day": "today" або "tomorrow" або "unknown",
+  "action": "replace" або "add" або "remove",
   "queues": {{
     "1.1": ["08:00-11:30", "16:00-19:00"],
     "2.1": ["11:00-14:30"]
   }}
 }}
 
-Правила:
-- УВАЖНО перевір дату в тексті або на картинці та порівняй її з поточною датою ({target_date_hint}). Якщо пост/графік стосується МИНУЛОЇ (вчорашньої) дати, обов'язково поверни {{"is_schedule": false, "day": "unknown", "queues": {{}}}}.
+Правила для "action":
+- "replace" — якщо це ПОВНА таблиця/картинка графіка на весь день для черг або повне оновлення розкладу.
+- "add" — якщо це точкове ДОДАВАННЯ або продовження відключення ("додатково відключається", "продовжується відключення", "з ... до ... буде відключено").
+- "remove" — якщо це точкове СКАСУВАННЯ відключення ("скасовано", "світло буде з ... до ...", "не буде відключатися", "раніше заживлено").
+
+Загальні правила:
+- УВАЖНО перевір дату в тексті або на картинці та порівняй її з поточною датою ({target_date_hint}). Якщо пост/графік стосується МИНУЛОЇ (вчорашньої) дати, обов'язково поверни {{"is_schedule": false, "day": "unknown", "action": "replace", "queues": {{}}}}.
 - Включай лише ті черги, які реально видно на картинці або згадано в тексті.
-- Якщо для черги в графіку немає відключень, постав порожній масив [].
+- Якщо для черги в повній таблиці немає відключень, постав порожній масив [].
 - Формат часу строго HH:MM-HH:MM без пробілів (24-годинний, кінець доби 24:00).
-- Якщо це НЕ графік відключень і не зміни до нього, поверни {{"is_schedule": false, "day": "unknown", "queues": {{}}}}.
+- Якщо це НЕ графік відключень і не зміни до нього, поверни {{"is_schedule": false, "day": "unknown", "action": "replace", "queues": {{}}}}.
 
 Текст поста:
 {post_text}
@@ -266,17 +327,34 @@ def main():
         if day not in ("today", "tomorrow"):
             day = "today"
 
+        action = str(result.get("action", "replace")).lower().strip()
+        if action not in ("replace", "add", "remove"):
+            action = "replace"
+
         queues = result.get("queues", {})
         if isinstance(queues, dict) and queues:
             if day not in existing or not isinstance(existing[day], dict):
                 existing[day] = {}
             for q_key, ranges in queues.items():
-                if isinstance(ranges, list):
-                    clean = [normalize_range(r) for r in ranges if r]
-                    clean = [r for r in clean if r]
-                    if clean:
-                        existing[day][str(q_key)] = clean
-            print(f"Оновлено графік ({day}) з поста #{p['id']}: {list(queues.keys())}")
+                if not isinstance(ranges, list):
+                    continue
+                q_str = str(q_key)
+                clean_new = [normalize_range(r) for r in ranges if r]
+                clean_new = [r for r in clean_new if r]
+
+                if action == "replace":
+                    existing[day][q_str] = merge_intervals(clean_new)
+                elif action == "add":
+                    base = existing[day].get(q_str, [])
+                    existing[day][q_str] = merge_intervals(base + clean_new)
+                elif action == "remove":
+                    base = existing[day].get(q_str, [])
+                    existing[day][q_str] = subtract_intervals(base, clean_new)
+
+            print(
+                f"Оновлено графік ({day}, {action}) з поста #{p['id']}: "
+                f"{list(queues.keys())}"
+            )
 
     OUT_FILE.write_text(json.dumps(existing, ensure_ascii=False, indent=2), encoding="utf-8")
     STATE_FILE.write_text(str(posts[0]["id"]), encoding="utf-8")
