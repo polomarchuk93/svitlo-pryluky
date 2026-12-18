@@ -32,6 +32,21 @@ def now_str() -> str:
     return datetime.now(KYIV_TZ).strftime("%d.%m %H:%M")
 
 
+def normalize_range(raw: str) -> str | None:
+    s = str(raw).replace("–", "-").replace("—", "-").replace(" ", "")
+    m = re.match(r"^(\d{1,2}:\d{2})-(\d{1,2}:\d{2})$", s)
+    if not m:
+        return None
+    start, end = m.group(1), m.group(2)
+    if len(start) == 4:
+        start = "0" + start
+    if len(end) == 4:
+        end = "0" + end
+    if end == "00:00":
+        end = "24:00"
+    return f"{start}-{end}"
+
+
 def load_existing() -> dict:
     if OUT_FILE.exists():
         try:
@@ -123,11 +138,11 @@ def parse_with_gemini(post_text: str, image_urls: list[str], target_date_hint: s
 }}
 
 Правила:
+- УВАЖНО перевір дату в тексті або на картинці та порівняй її з поточною датою ({target_date_hint}). Якщо пост/графік стосується МИНУЛОЇ (вчорашньої) дати, обов'язково поверни {{"is_schedule": false, "day": "unknown", "queues": {{}}}}.
 - Включай лише ті черги, які реально видно на картинці або згадано в тексті.
 - Якщо для черги в графіку немає відключень, постав порожній масив [].
-- Формат часу строго HH:MM-HH:MM (24-годинний, кінець доби 24:00).
+- Формат часу строго HH:MM-HH:MM без пробілів (24-годинний, кінець доби 24:00).
 - Якщо це НЕ графік відключень і не зміни до нього, поверни {{"is_schedule": false, "day": "unknown", "queues": {{}}}}.
-- УВАЖНО перевір дату в тексті або на картинці та порівняй її з поточною датою ({target_date_hint}). Якщо пост/графік стосується МИНУЛОЇ (вчорашньої) дати, обов'язково поверни {{"is_schedule": false, "day": "unknown", "queues": {{}}}}.
 
 Текст поста:
 {post_text}
@@ -257,7 +272,10 @@ def main():
                 existing[day] = {}
             for q_key, ranges in queues.items():
                 if isinstance(ranges, list):
-                    existing[day][str(q_key)] = [str(r) for r in ranges if r]
+                    clean = [normalize_range(r) for r in ranges if r]
+                    clean = [r for r in clean if r]
+                    if clean:
+                        existing[day][str(q_key)] = clean
             print(f"Оновлено графік ({day}) з поста #{p['id']}: {list(queues.keys())}")
 
     OUT_FILE.write_text(json.dumps(existing, ensure_ascii=False, indent=2), encoding="utf-8")
