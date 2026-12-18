@@ -37,7 +37,13 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp schedule.json /tmp/schedule.json
+          cp .last_post_id.txt /tmp/.last_post_id.txt
+          git fetch origin main
+          git reset --hard origin/main
+          cp /tmp/schedule.json schedule.json
+          cp /tmp/.last_post_id.txt .last_post_id.txt
           git add schedule.json .last_post_id.txt
-          git diff --cached --quiet || git commit -m "chore: update schedule from @CHERNIGIVOBLENERGO"
-          git pull --rebase -X theirs
-          git push
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: update schedule from @CHERNIGIVOBLENERGO"
+          git push origin main
