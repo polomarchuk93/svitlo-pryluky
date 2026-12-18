@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="uk">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -34,7 +36,11 @@
     padding: 0;
     -webkit-tap-highlight-color: transparent;
   }
-
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js");
+  }
+</script>
   body {
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
     background:
