@@ -2,6 +2,7 @@ import base64
 import json
 import os
 import re
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -160,22 +161,34 @@ def parse_with_gemini(post_text: str, image_urls: list[str], target_date_hint: s
         "x-goog-api-key": GEMINI_API_KEY,
     }
 
-    try:
-        resp = requests.post(url, headers=headers, json=payload, timeout=120)
-        resp.raise_for_status()
-        data = resp.json()
-        raw_text = (
-            data.get("candidates", [{}])[0]
-            .get("content", {})
-            .get("parts", [{}])[0]
-            .get("text", "")
-            .strip()
-        )
-        raw_text = re.sub(r"^```json\s*|\s*```$", "", raw_text, flags=re.IGNORECASE).strip()
-        return json.loads(raw_text)
-    except Exception as e:
-        print(f"Помилка Gemini API: {e}")
-        return None
+    for attempt in range(3):
+        try:
+            resp = requests.post(url, headers=headers, json=payload, timeout=120)
+            if resp.status_code in (429, 500, 503, 504) and attempt < 2:
+                print(
+                    f"Тимчасова помилка Gemini API ({resp.status_code}), "
+                    f"повтор {attempt + 2}/3..."
+                )
+                time.sleep(5)
+                continue
+            resp.raise_for_status()
+            data = resp.json()
+            raw_text = (
+                data.get("candidates", [{}])[0]
+                .get("content", {})
+                .get("parts", [{}])[0]
+                .get("text", "")
+                .strip()
+            )
+            raw_text = re.sub(r"^```json\s*|\s*```$", "", raw_text, flags=re.IGNORECASE).strip()
+            return json.loads(raw_text)
+        except Exception as e:
+            if attempt < 2:
+                print(f"Помилка Gemini API ({e}), повтор {attempt + 2}/3...")
+                time.sleep(5)
+                continue
+            print(f"Помилка Gemini API: {e}")
+            return None
 
 
 def main():
@@ -221,7 +234,11 @@ def main():
         new_posts = list(reversed(with_photos))
 
     for p in new_posts:
-        is_candidate = bool(p["photos"]) or bool(URGENT_RE.search(p["text"])) or "гпв" in p["text"].lower()
+        is_candidate = (
+            bool(p["photos"])
+            or bool(URGENT_RE.search(p["text"]))
+            or "гпв" in p["text"].lower()
+        )
         if not is_candidate:
             continue
 
